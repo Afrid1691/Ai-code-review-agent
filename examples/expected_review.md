@@ -2,9 +2,9 @@
 
 **Verdict: Request changes**
 
-This change needs work before it merges: 2 critical, 3 high, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
+This change needs work before it merges: 2 critical, 4 high, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
 
-**Findings:** 8 (2 critical, 3 high, 3 low)
+**Findings:** 9 (2 critical, 4 high, 3 low)
 
 ### 1. [CRITICAL] Hardcoded secret committed to source code
 *app/config.py:8 — reported by Security*
@@ -41,24 +41,30 @@ eval() and exec() run whatever string they are given as Python code, so any valu
 
 **Suggested fix:** Do not evaluate caller-supplied strings. Parse the input into a fixed set of operations instead (for example a mapping of named filters), or use ast.literal_eval for plain data.
 
-### 6. [LOW] Public function 'find_users_by_name' has no docstring
+### 6. [HIGH] TLS verification disabled with verify=False
+*app/users.py:48 — reported by Security*
+
+Disabling certificate verification turns an HTTPS request into a plain-text one for anyone in the middle: a man-in-the-middle can read or rewrite the request and the response, including any credentials it carries.
+
+**Suggested fix:** Remove verify=False and let the client verify the server's certificate. If the server uses a private CA, pass its certificate bundle with verify=<path> instead.
+
+### 7. [LOW] Public function 'find_users_by_name' has no docstring
 *app/users.py:18 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 7. [LOW] Public function 'get_user_email' has no docstring
+### 8. [LOW] Public function 'get_user_email' has no docstring
 *app/users.py:24 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 8. [LOW] Debug print left in production code
+### 9. [LOW] Debug print left in production code
 *app/users.py:33 — reported by Style & Quality*
 
 A print() call writes straight to stdout, bypassing the logging setup and making the output impossible to filter or silence in production.
 
 **Suggested fix:** Use the module logger (logger.debug/info) instead.
-

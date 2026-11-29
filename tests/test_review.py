@@ -72,6 +72,37 @@ def test_exec_is_flagged():
     assert any("exec" in t for t in titles), "exec() call was not reported"
 
 
+def test_verify_false_is_flagged():
+    diff = (
+        "diff --git a/app/profiles.py b/app/profiles.py\n"
+        "--- a/app/profiles.py\n"
+        "+++ b/app/profiles.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Profile service helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def fetch_profile(user_id):\n"
+        '+    """Fetch the user profile."""\n'
+        "+    return requests.get(\n"
+        '+        f"https://api.example.com/users/{user_id}",\n'
+        "+        verify=False,\n"
+        "+    )\n"
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "verify=false" in f["title"].lower()]
+    assert matches, "verify=False call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["agent"] == "security"
+
+
+def test_verify_false_in_sample_diff(findings):
+    matches = [f for f in findings if "verify=false" in f["title"].lower()]
+    assert matches, "planted verify=False call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["file"] == "app/users.py"
+
+
 def test_none_dereference_and_bare_except_are_found(findings):
     titles = " ".join(f["title"].lower() for f in findings)
     assert "none" in titles

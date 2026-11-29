@@ -4,8 +4,9 @@ The demo model lets the whole review pipeline run end to end with no API
 key and no network. It reads the same prompts the real model receives,
 works out which reviewer is asking, and answers by scanning the diff with
 a small set of pattern rules (string-formatted SQL, committed secrets,
-dynamic code execution with ``eval``/``exec``, bare ``except:`` blocks,
-unchecked ``None`` returns, and a few style smells).
+dynamic code execution with ``eval``/``exec``, disabled TLS verification
+with ``verify=False``, bare ``except:`` blocks, unchecked ``None``
+returns, and a few style smells).
 
 The responses are plain JSON in exactly the shape the agents ask for, so
 nothing downstream can tell the difference. Output is fully deterministic:
@@ -146,6 +147,19 @@ def _scan_security(lines: list[tuple[str, int, str]]) -> list[dict[str, Any]]:
                 "into a fixed set of operations instead (for example a "
                 "mapping of named filters), or use ast.literal_eval for "
                 "plain data.",
+            ))
+        if re.search(r"\bverify\s*=\s*False\b", text):
+            findings.append(_finding(
+                "security",
+                "TLS verification disabled with verify=False",
+                "high", file, lineno,
+                "Disabling certificate verification turns an HTTPS request "
+                "into a plain-text one for anyone in the middle: a "
+                "man-in-the-middle can read or rewrite the request and "
+                "the response, including any credentials it carries.",
+                "Remove verify=False and let the client verify the "
+                "server's certificate. If the server uses a private CA, "
+                "pass its certificate bundle with verify=<path> instead.",
             ))
     return findings
 
