@@ -103,6 +103,55 @@ def test_verify_false_in_sample_diff(findings):
     assert matches[0]["file"] == "app/users.py"
 
 
+def test_open_without_context_manager_is_flagged():
+    diff = (
+        "diff --git a/app/notes.py b/app/notes.py\n"
+        "--- a/app/notes.py\n"
+        "+++ b/app/notes.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Note helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def read_notes(path):\n"
+        '+    """Read notes from disk."""\n'
+        "+    return open(path).read()\n"
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "context manager" in f["title"].lower()]
+    assert matches, "open() without a with statement was not reported"
+    assert matches[0]["severity"] == "medium"
+    assert matches[0]["agent"] == "bug_hunter"
+
+
+def test_open_with_context_manager_is_not_flagged():
+    diff = (
+        "diff --git a/app/notes.py b/app/notes.py\n"
+        "--- a/app/notes.py\n"
+        "+++ b/app/notes.py\n"
+        "@@ -0,0 +1,7 @@\n"
+        '+"""Note helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def read_notes(path):\n"
+        '+    """Read notes from disk."""\n'
+        "+    with open(path) as handle:\n"
+        "+        return handle.read()\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("context manager" in t for t in titles), \
+        "open() inside a with statement was wrongly flagged"
+
+
+def test_open_without_context_manager_in_sample_diff(findings):
+    matches = [f for f in findings
+               if "context manager" in f["title"].lower()]
+    assert matches, "planted open() without a with statement was not reported"
+    assert matches[0]["severity"] == "medium"
+    assert matches[0]["file"] == "app/users.py"
+
+
 def test_none_dereference_and_bare_except_are_found(findings):
     titles = " ".join(f["title"].lower() for f in findings)
     assert "none" in titles

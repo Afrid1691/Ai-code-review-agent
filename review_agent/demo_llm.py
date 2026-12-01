@@ -5,8 +5,8 @@ key and no network. It reads the same prompts the real model receives,
 works out which reviewer is asking, and answers by scanning the diff with
 a small set of pattern rules (string-formatted SQL, committed secrets,
 dynamic code execution with ``eval``/``exec``, disabled TLS verification
-with ``verify=False``, bare ``except:`` blocks, unchecked ``None``
-returns, and a few style smells).
+with ``verify=False``, files opened without a context manager, bare
+``except:`` blocks, unchecked ``None`` returns, and a few style smells).
 
 The responses are plain JSON in exactly the shape the agents ask for, so
 nothing downstream can tell the difference. Output is fully deterministic:
@@ -192,6 +192,20 @@ def _scan_bugs(diff: str, lines: list[tuple[str, int, str]]) -> list[dict[str, A
                 "call into the next.",
                 "Default to None and create the list or dict inside the "
                 "function body.",
+            ))
+        if (re.search(r"\bopen\s*\(", text)
+                and not re.search(r"\bwith\b.*\bopen\s*\(", text)):
+            findings.append(_finding(
+                "bug_hunter",
+                "File opened without a context manager",
+                "medium", file, lineno,
+                "open() outside a with statement leaves the file handle "
+                "to be closed by the garbage collector, which may run late "
+                "or never in a long-lived process, and an exception between "
+                "the open and the close leaks the handle outright.",
+                "Open the file with a context manager: with open(path) as "
+                "f: ... so the handle is closed as soon as the block "
+                "exits, even when an error is raised.",
             ))
         if "range(len(" in text and "+ 1" in text:
             findings.append(_finding(

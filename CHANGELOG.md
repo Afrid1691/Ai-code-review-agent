@@ -2,6 +2,21 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-01
+
+- New demo-mode bug rule: the Bug Hunter now flags files opened with
+  `open()` outside a `with` statement as a medium-severity finding,
+  with guidance to use a context manager so the handle is closed even
+  when an error is raised.
+- Planted an unclosed `open()` call in `examples/sample_pr.diff` and
+  refreshed `examples/expected_review.md` (now 10 findings: 2 critical,
+  4 high, 1 medium, 3 low).
+- Added tests: the planted `open()` is caught as a medium-severity
+  Bug Hunter finding, a standalone diff with `open()` is flagged too,
+  and `open()` inside a `with` statement is not flagged.
+- README: the Bug Hunter description and the sample-diff walkthrough
+  now mention the new rule.
+
 ## 2026-11-29
 
 - New demo-mode security rule: the Security reviewer now flags HTTP
