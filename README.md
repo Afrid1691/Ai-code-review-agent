@@ -83,6 +83,10 @@ python -m review_agent --pr https://github.com/owner/repo/pull/42
 python -m review_agent --diff changes.diff --output review.md
 python -m review_agent --diff changes.diff --json
 
+# --output saves whatever --json prints: JSON when --json is set,
+# Markdown otherwise
+python -m review_agent --diff changes.diff --json --output review.json
+
 # Only report the serious findings (the verdict follows the filtered set)
 python -m review_agent --diff changes.diff --min-severity high
 ```

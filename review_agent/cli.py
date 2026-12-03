@@ -34,7 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Post the review as a comment on the PR "
                              "(requires --pr and GITHUB_TOKEN)")
     parser.add_argument("--output", metavar="PATH",
-                        help="Write the Markdown review to this file")
+                        help="Write the review to this file: JSON when "
+                             "--json is set, Markdown otherwise")
     parser.add_argument("--json", action="store_true",
                         help="Print the review as JSON instead of Markdown")
     parser.add_argument("--min-severity", metavar="LEVEL",
@@ -46,6 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.post_comment and not args.pr:
+        print("--post-comment only works together with --pr",
+              file=sys.stderr)
+        return 1
 
     if args.pr:
         try:
@@ -68,19 +74,18 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
 
     if args.json:
-        print(json.dumps(result["review"], indent=2))
+        payload = json.dumps(result["review"], indent=2)
+        print(payload)
     else:
         print(result["markdown"])
 
     if args.output:
-        Path(args.output).write_text(result["markdown"], encoding="utf-8")
-        print(f"Markdown review written to {args.output}", file=sys.stderr)
+        content = payload if args.json else result["markdown"]
+        Path(args.output).write_text(content, encoding="utf-8")
+        kind = "JSON" if args.json else "Markdown"
+        print(f"{kind} review written to {args.output}", file=sys.stderr)
 
     if args.post_comment:
-        if not args.pr:
-            print("--post-comment only works together with --pr",
-                  file=sys.stderr)
-            return 1
         try:
             url = post_pr_comment(args.pr, result["markdown"])
         except Exception as exc:

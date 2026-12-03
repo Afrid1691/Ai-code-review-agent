@@ -2,6 +2,19 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-03
+
+- Fixed `--output` writing Markdown even when `--json` was set: the
+  output file now holds exactly what `--json` prints (the JSON review),
+  and Markdown otherwise. `--post-comment` without `--pr` now fails
+  immediately, before the diff is fetched or the review runs, instead
+  of erroring out after the review finished.
+- Added CLI tests: `--json` stdout parses as JSON, `--json --output`
+  writes the same JSON it prints, plain `--output` still writes
+  Markdown, and `--post-comment` without `--pr` exits without running
+  a review.
+- README: the CLI examples now show `--json --output review.json`.
+
 ## 2026-12-01
 
 - New demo-mode bug rule: the Bug Hunter now flags files opened with

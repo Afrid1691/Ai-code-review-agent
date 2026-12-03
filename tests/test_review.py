@@ -7,11 +7,14 @@ exact issues planted in examples/sample_pr.diff.
 
 from pathlib import Path
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
 from review_agent.agents import SEVERITY_ORDER
 from review_agent.api import app
+from review_agent.cli import main
 from review_agent.graph import run_review
 
 SAMPLE_DIFF = (Path(__file__).parent.parent / "examples" / "sample_pr.diff")
@@ -247,3 +250,40 @@ def test_api_min_severity_rejects_unknown_level():
         json={"diff": "diff --git a/x b/x\n", "demo": True,
               "min_severity": "blocker"})
     assert response.status_code == 422
+
+
+def test_cli_json_stdout_is_valid_json(capsys):
+    code = main(["--diff", str(SAMPLE_DIFF), "--demo", "--json"])
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["verdict"] == "request changes"
+    assert payload["findings"]
+
+
+def test_cli_json_output_file_matches_stdout(tmp_path, capsys):
+    out = tmp_path / "review.json"
+    code = main(["--diff", str(SAMPLE_DIFF), "--demo", "--json",
+                 "--output", str(out)])
+    assert code == 0
+    written = json.loads(out.read_text(encoding="utf-8"))
+    printed = json.loads(capsys.readouterr().out)
+    assert written == printed
+    assert written["verdict"] == "request changes"
+
+
+def test_cli_markdown_output_file(tmp_path):
+    out = tmp_path / "review.md"
+    code = main(["--diff", str(SAMPLE_DIFF), "--demo",
+                 "--output", str(out)])
+    assert code == 0
+    assert out.read_text(encoding="utf-8").startswith("## Code Review")
+
+
+def test_cli_post_comment_without_pr_fails_fast(tmp_path, capsys):
+    out = tmp_path / "review.md"
+    code = main(["--diff", str(SAMPLE_DIFF), "--demo", "--post-comment",
+                 "--output", str(out)])
+    assert code == 1
+    assert not out.exists(), "no review should run when --pr is missing"
+    assert "--post-comment only works together with --pr" in \
+        capsys.readouterr().err
