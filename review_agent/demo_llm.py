@@ -5,7 +5,8 @@ key and no network. It reads the same prompts the real model receives,
 works out which reviewer is asking, and answers by scanning the diff with
 a small set of pattern rules (string-formatted SQL, committed secrets,
 dynamic code execution with ``eval``/``exec``, disabled TLS verification
-with ``verify=False``, files opened without a context manager, bare
+with ``verify=False``, weak password hashing with ``hashlib.md5``/
+``hashlib.sha1``, files opened without a context manager, bare
 ``except:`` blocks, unchecked ``None`` returns, and a few style smells).
 
 The responses are plain JSON in exactly the shape the agents ask for, so
@@ -160,6 +161,21 @@ def _scan_security(lines: list[tuple[str, int, str]]) -> list[dict[str, Any]]:
                 "Remove verify=False and let the client verify the "
                 "server's certificate. If the server uses a private CA, "
                 "pass its certificate bundle with verify=<path> instead.",
+            ))
+        weak_hash = re.search(r"hashlib\.(md5|sha1)\s*\(", text)
+        if weak_hash and "usedforsecurity=False" not in text:
+            findings.append(_finding(
+                "security",
+                f"Weak hash function hashlib.{weak_hash.group(1)}()",
+                "high", file, lineno,
+                f"MD5 and SHA-1 are broken for security use: collisions "
+                "can be crafted cheaply, so a password or token hashed "
+                f"with hashlib.{weak_hash.group(1)}() can be attacked far "
+                "faster than its digest length suggests.",
+                "Hash passwords with a slow, salted password hash such "
+                "as bcrypt, scrypt, or argon2. For non-security checksums, "
+                "keep the weak hash but pass usedforsecurity=False to say "
+                "so explicitly.",
             ))
     return findings
 

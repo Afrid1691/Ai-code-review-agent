@@ -106,6 +106,92 @@ def test_verify_false_in_sample_diff(findings):
     assert matches[0]["file"] == "app/users.py"
 
 
+def test_weak_hash_md5_is_flagged():
+    diff = (
+        "diff --git a/app/auth.py b/app/auth.py\n"
+        "--- a/app/auth.py\n"
+        "+++ b/app/auth.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Auth helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def hash_password(password):\n"
+        '+    """Hash a password for storage."""\n'
+        "+    return hashlib.md5(password.encode()).hexdigest()\n"
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "weak hash" in f["title"].lower()]
+    assert matches, "hashlib.md5() call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["agent"] == "security"
+
+
+def test_weak_hash_sha1_is_flagged():
+    diff = (
+        "diff --git a/app/auth.py b/app/auth.py\n"
+        "--- a/app/auth.py\n"
+        "+++ b/app/auth.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Auth helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def make_token(user_id):\n"
+        '+    """Make a token for the user."""\n'
+        "+    return hashlib.sha1(str(user_id).encode()).hexdigest()\n"
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "weak hash" in f["title"].lower()]
+    assert matches, "hashlib.sha1() call was not reported"
+    assert matches[0]["severity"] == "high"
+
+
+def test_weak_hash_in_sample_diff(findings):
+    matches = [f for f in findings if "weak hash" in f["title"].lower()]
+    assert matches, "planted hashlib.md5() call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["file"] == "app/users.py"
+
+
+def test_weak_hash_usedforsecurity_false_is_not_flagged():
+    diff = (
+        "diff --git a/app/files.py b/app/files.py\n"
+        "--- a/app/files.py\n"
+        "+++ b/app/files.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""File helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def checksum(data):\n"
+        '+    """Checksum a file for change detection."""\n'
+        "+    return hashlib.md5(data, usedforsecurity=False).hexdigest()\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("weak hash" in t for t in titles), \
+        "md5 with usedforsecurity=False was wrongly flagged"
+
+
+def test_strong_hash_is_not_flagged():
+    diff = (
+        "diff --git a/app/auth.py b/app/auth.py\n"
+        "--- a/app/auth.py\n"
+        "+++ b/app/auth.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Auth helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def hash_password(password):\n"
+        '+    """Hash a password for storage."""\n'
+        "+    return hashlib.sha256(password.encode()).hexdigest()\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("weak hash" in t for t in titles), \
+        "hashlib.sha256() was wrongly flagged"
+
+
 def test_open_without_context_manager_is_flagged():
     diff = (
         "diff --git a/app/notes.py b/app/notes.py\n"

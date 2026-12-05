@@ -2,6 +2,22 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-05
+
+- New demo-mode security rule: the Security reviewer now flags weak
+  hashing with `hashlib.md5()` and `hashlib.sha1()` as a high-severity
+  finding, with guidance to use a slow, salted password hash (bcrypt,
+  scrypt, or argon2). `usedforsecurity=False` marks a non-security
+  checksum and is not flagged, and `hashlib.sha256()` is not flagged.
+- Planted a `hashlib.md5()` password hash in `examples/sample_pr.diff`
+  and refreshed `examples/expected_review.md` (now 11 findings: 2
+  critical, 5 high, 1 medium, 3 low).
+- Added tests: the planted `md5()` is caught as a high-severity
+  Security finding, a standalone diff with `sha1()` is flagged too,
+  and `md5(..., usedforsecurity=False)` and `sha256()` are not flagged.
+- README: the Security reviewer description and the sample-diff
+  walkthrough now mention the new rule.
+
 ## 2026-12-03
 
 - Fixed `--output` writing Markdown even when `--json` was set: the
