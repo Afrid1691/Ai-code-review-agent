@@ -154,6 +154,53 @@ def test_weak_hash_in_sample_diff(findings):
     assert matches[0]["file"] == "app/users.py"
 
 
+def test_debug_true_is_flagged():
+    diff = (
+        "diff --git a/app/server.py b/app/server.py\n"
+        "--- a/app/server.py\n"
+        "+++ b/app/server.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Server entry point."""\n'
+        "+\n"
+        "+\n"
+        "+def run_dev_server(app):\n"
+        '+    """Run the local development server."""\n'
+        "+    app.run(debug=True)\n"
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "debug mode" in f["title"].lower()]
+    assert matches, "app.run(debug=True) was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["agent"] == "security"
+
+
+def test_debug_true_in_sample_diff(findings):
+    matches = [f for f in findings if "debug mode" in f["title"].lower()]
+    assert matches, "planted debug=True call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["file"] == "app/users.py"
+
+
+def test_debug_false_is_not_flagged():
+    diff = (
+        "diff --git a/app/server.py b/app/server.py\n"
+        "--- a/app/server.py\n"
+        "+++ b/app/server.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Server entry point."""\n'
+        "+\n"
+        "+\n"
+        "+def run_server(app):\n"
+        '+    """Run the production server."""\n'
+        "+    app.run(debug=False)\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("debug mode" in t for t in titles), \
+        "debug=False was wrongly flagged"
+
+
 def test_weak_hash_usedforsecurity_false_is_not_flagged():
     diff = (
         "diff --git a/app/files.py b/app/files.py\n"

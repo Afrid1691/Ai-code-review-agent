@@ -2,6 +2,21 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-07
+
+- New demo-mode security rule: the Security reviewer now flags a web
+  server started with `debug=True` as a high-severity finding, with
+  guidance to read the flag from an environment variable and keep it
+  off in every deployed environment.
+- Planted an `app.run(debug=True)` call in `examples/sample_pr.diff`
+  and refreshed `examples/expected_review.md` (now 12 findings: 2
+  critical, 6 high, 1 medium, 3 low).
+- Added tests: the planted `debug=True` is caught as a high-severity
+  Security finding, a standalone diff with `app.run(debug=True)` is
+  flagged too, and `debug=False` is not flagged.
+- README: the Security reviewer description and the sample-diff
+  walkthrough now mention the new rule.
+
 ## 2026-12-05
 
 - New demo-mode security rule: the Security reviewer now flags weak

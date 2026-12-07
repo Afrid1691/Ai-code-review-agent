@@ -1,10 +1,10 @@
-## Code Review — examples/sample_pr.diff
+## Code Review — sample
 
 **Verdict: Request changes**
 
-This change needs work before it merges: 2 critical, 5 high, 1 medium, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
+This change needs work before it merges: 2 critical, 6 high, 1 medium, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
 
-**Findings:** 11 (2 critical, 5 high, 1 medium, 3 low)
+**Findings:** 12 (2 critical, 6 high, 1 medium, 3 low)
 
 ### 1. [CRITICAL] Hardcoded secret committed to source code
 *app/config.py:8 — reported by Security*
@@ -55,28 +55,35 @@ MD5 and SHA-1 are broken for security use: collisions can be crafted cheaply, so
 
 **Suggested fix:** Hash passwords with a slow, salted password hash such as bcrypt, scrypt, or argon2. For non-security checksums, keep the weak hash but pass usedforsecurity=False to say so explicitly.
 
-### 8. [MEDIUM] File opened without a context manager
+### 8. [HIGH] Debug mode enabled with debug=True
+*app/users.py:65 — reported by Security*
+
+Running a web server with debug=True turns on the interactive debugger and the automatic reloader. The debugger exposes a code-execution console to anyone who can reach the server, and tracebacks leak internals.
+
+**Suggested fix:** Disable debug mode outside local development: read the flag from an environment variable and keep it off in every deployed environment.
+
+### 9. [MEDIUM] File opened without a context manager
 *app/users.py:54 — reported by Bug Hunter*
 
 open() outside a with statement leaves the file handle to be closed by the garbage collector, which may run late or never in a long-lived process, and an exception between the open and the close leaks the handle outright.
 
 **Suggested fix:** Open the file with a context manager: with open(path) as f: ... so the handle is closed as soon as the block exits, even when an error is raised.
 
-### 9. [LOW] Public function 'find_users_by_name' has no docstring
+### 10. [LOW] Public function 'find_users_by_name' has no docstring
 *app/users.py:18 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 10. [LOW] Public function 'get_user_email' has no docstring
+### 11. [LOW] Public function 'get_user_email' has no docstring
 *app/users.py:24 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 11. [LOW] Debug print left in production code
+### 12. [LOW] Debug print left in production code
 *app/users.py:33 — reported by Style & Quality*
 
 A print() call writes straight to stdout, bypassing the logging setup and making the output impossible to filter or silence in production.

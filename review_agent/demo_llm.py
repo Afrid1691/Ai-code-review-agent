@@ -6,8 +6,9 @@ works out which reviewer is asking, and answers by scanning the diff with
 a small set of pattern rules (string-formatted SQL, committed secrets,
 dynamic code execution with ``eval``/``exec``, disabled TLS verification
 with ``verify=False``, weak password hashing with ``hashlib.md5``/
-``hashlib.sha1``, files opened without a context manager, bare
-``except:`` blocks, unchecked ``None`` returns, and a few style smells).
+``hashlib.sha1``, debug mode left on with ``debug=True``, files opened
+without a context manager, bare ``except:`` blocks, unchecked ``None``
+returns, and a few style smells).
 
 The responses are plain JSON in exactly the shape the agents ask for, so
 nothing downstream can tell the difference. Output is fully deterministic:
@@ -176,6 +177,19 @@ def _scan_security(lines: list[tuple[str, int, str]]) -> list[dict[str, Any]]:
                 "as bcrypt, scrypt, or argon2. For non-security checksums, "
                 "keep the weak hash but pass usedforsecurity=False to say "
                 "so explicitly.",
+            ))
+        if re.search(r"\bdebug\s*=\s*True\b", text):
+            findings.append(_finding(
+                "security",
+                "Debug mode enabled with debug=True",
+                "high", file, lineno,
+                "Running a web server with debug=True turns on the "
+                "interactive debugger and the automatic reloader. The "
+                "debugger exposes a code-execution console to anyone who "
+                "can reach the server, and tracebacks leak internals.",
+                "Disable debug mode outside local development: read the "
+                "flag from an environment variable and keep it off in "
+                "every deployed environment.",
             ))
     return findings
 
