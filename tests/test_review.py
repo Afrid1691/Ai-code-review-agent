@@ -182,6 +182,53 @@ def test_debug_true_in_sample_diff(findings):
     assert matches[0]["file"] == "app/users.py"
 
 
+def test_os_system_is_flagged():
+    diff = (
+        "diff --git a/app/avatars.py b/app/avatars.py\n"
+        "--- a/app/avatars.py\n"
+        "+++ b/app/avatars.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Avatar helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def convert_avatar(avatar_path):\n"
+        '+    """Convert an uploaded avatar to PNG."""\n'
+        '+    os.system(f"convert {avatar_path} /tmp/avatar.png")\n'
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "os.system" in f["title"].lower()]
+    assert matches, "os.system() call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["agent"] == "security"
+
+
+def test_os_system_in_sample_diff(findings):
+    matches = [f for f in findings if "os.system" in f["title"].lower()]
+    assert matches, "planted os.system() call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["file"] == "app/users.py"
+
+
+def test_subprocess_run_list_is_not_flagged():
+    diff = (
+        "diff --git a/app/avatars.py b/app/avatars.py\n"
+        "--- a/app/avatars.py\n"
+        "+++ b/app/avatars.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Avatar helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def convert_avatar(avatar_path):\n"
+        '+    """Convert an uploaded avatar to PNG."""\n'
+        '+    subprocess.run(["convert", avatar_path, "/tmp/avatar.png"])\n'
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("os.system" in t for t in titles), \
+        "subprocess.run() with an argument list was wrongly flagged"
+
+
 def test_debug_false_is_not_flagged():
     diff = (
         "diff --git a/app/server.py b/app/server.py\n"

@@ -6,9 +6,9 @@ works out which reviewer is asking, and answers by scanning the diff with
 a small set of pattern rules (string-formatted SQL, committed secrets,
 dynamic code execution with ``eval``/``exec``, disabled TLS verification
 with ``verify=False``, weak password hashing with ``hashlib.md5``/
-``hashlib.sha1``, debug mode left on with ``debug=True``, files opened
-without a context manager, bare ``except:`` blocks, unchecked ``None``
-returns, and a few style smells).
+``hashlib.sha1``, debug mode left on with ``debug=True``, shell command
+execution with ``os.system()``, files opened without a context manager,
+bare ``except:`` blocks, unchecked ``None`` returns, and a few style smells).
 
 The responses are plain JSON in exactly the shape the agents ask for, so
 nothing downstream can tell the difference. Output is fully deterministic:
@@ -190,6 +190,18 @@ def _scan_security(lines: list[tuple[str, int, str]]) -> list[dict[str, Any]]:
                 "Disable debug mode outside local development: read the "
                 "flag from an environment variable and keep it off in "
                 "every deployed environment.",
+            ))
+        if re.search(r"\bos\.system\s*\(", text):
+            findings.append(_finding(
+                "security",
+                "Command execution with os.system()",
+                "high", file, lineno,
+                "os.system() runs the string through a shell, so any "
+                "interpolated value becomes a command-injection risk: a "
+                "path or filename containing shell metacharacters can run "
+                "an arbitrary command with the process's privileges.",
+                "Use subprocess.run() with a list of arguments instead, "
+                "so no shell interprets the values.",
             ))
     return findings
 

@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..3f2a1b9
 --- /dev/null
 +++ b/app/users.py
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,69 @@
 +"""User account helpers."""
 +
 +import sqlite3
@@ -69,6 +69,11 @@ index 0000000..3f2a1b9
 +def run_dev_server(app):
 +    """Run the local development server."""
 +    app.run(debug=True)
++
++
++def convert_avatar(avatar_path):
++    """Convert an uploaded avatar to PNG."""
++    os.system(f"convert {avatar_path} /tmp/avatar.png")
  diff --git a/app/config.py b/app/config.py
 new file mode 100644
 index 0000000..8c41d72

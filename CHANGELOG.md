@@ -2,6 +2,22 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-09
+
+- New demo-mode security rule: the Security reviewer now flags shell
+  command execution with `os.system()` as a high-severity finding,
+  with guidance to use `subprocess.run()` with a list of arguments
+  instead so no shell interprets the values.
+- Planted an `os.system(f"convert {avatar_path} ...")` call in
+  `examples/sample_pr.diff` and refreshed
+  `examples/expected_review.md` (now 13 findings: 2 critical, 7 high,
+  1 medium, 3 low).
+- Added tests: the planted `os.system()` is caught as a high-severity
+  Security finding, a standalone diff with `os.system()` is flagged
+  too, and `subprocess.run()` with an argument list is not flagged.
+- README: the Security reviewer description and the sample-diff
+  walkthrough now mention the new rule.
+
 ## 2026-12-07
 
 - New demo-mode security rule: the Security reviewer now flags a web
