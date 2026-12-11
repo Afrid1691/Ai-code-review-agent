@@ -8,7 +8,8 @@ dynamic code execution with ``eval``/``exec``, disabled TLS verification
 with ``verify=False``, weak password hashing with ``hashlib.md5``/
 ``hashlib.sha1``, debug mode left on with ``debug=True``, shell command
 execution with ``os.system()``, files opened without a context manager,
-bare ``except:`` blocks, unchecked ``None`` returns, and a few style smells).
+HTTP requests made without a timeout, bare ``except:`` blocks, unchecked
+``None`` returns, and a few style smells).
 
 The responses are plain JSON in exactly the shape the agents ask for, so
 nothing downstream can tell the difference. Output is fully deterministic:
@@ -210,7 +211,7 @@ def _scan_bugs(diff: str, lines: list[tuple[str, int, str]]) -> list[dict[str, A
     findings = []
     text_by_line = {(file, lineno): text for file, lineno, text in lines}
 
-    for file, lineno, text in lines:
+    for idx, (file, lineno, text) in enumerate(lines):
         if re.match(r"\s*except\s*:\s*(#.*)?$", text):
             findings.append(_finding(
                 "bug_hunter",
@@ -249,6 +250,35 @@ def _scan_bugs(diff: str, lines: list[tuple[str, int, str]]) -> list[dict[str, A
                 "f: ... so the handle is closed as soon as the block "
                 "exits, even when an error is raised.",
             ))
+        http_call = re.search(
+            r"\brequests\.(get|post|put|patch|delete|head|request)\s*\(",
+            text)
+        if http_call:
+            # The call may span several added lines; gather them until
+            # the parentheses balance so a timeout= on a later line
+            # still counts.
+            call_text = text
+            balance = text.count("(") - text.count(")")
+            for next_file, _, next_text in lines[idx + 1:idx + 11]:
+                if balance <= 0 or next_file != file:
+                    break
+                call_text += "\n" + next_text
+                balance += next_text.count("(") - next_text.count(")")
+            if not re.search(r"\btimeout\s*=", call_text):
+                findings.append(_finding(
+                    "bug_hunter",
+                    f"HTTP request without a timeout: "
+                    f"requests.{http_call.group(1)}()",
+                    "medium", file, lineno,
+                    "requests waits forever by default, so a hung or "
+                    "slow server blocks this call (and whatever thread "
+                    "or worker is running it) indefinitely instead of "
+                    "failing and letting the caller recover.",
+                    "Pass an explicit timeout, for example "
+                    "timeout=10, sized to what the endpoint should "
+                    "reasonably take, and handle "
+                    "requests.Timeout where the call is made.",
+                ))
         if "range(len(" in text and "+ 1" in text:
             findings.append(_finding(
                 "bug_hunter",

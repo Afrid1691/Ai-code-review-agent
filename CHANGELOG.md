@@ -2,6 +2,22 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-11
+
+- New demo-mode bug rule: the Bug Hunter now flags `requests.*` HTTP
+  calls made without a `timeout=` as a medium-severity finding, with
+  guidance to pass an explicit timeout so a hung server cannot block
+  the caller forever. The check reads multi-line calls, so a
+  `timeout=` on a later line of the call still counts.
+- The sample diff's avatar fetch already made a `requests.get()` call
+  with no timeout, so `examples/expected_review.md` now reports it
+  (14 findings: 2 critical, 7 high, 2 medium, 3 low).
+- Added tests: a standalone diff with `requests.get()` and no timeout
+  is flagged as a medium-severity Bug Hunter finding, the sample
+  diff's avatar fetch is caught too, and a multi-line call with
+  `timeout=10` is not flagged.
+- README and the Bug Hunter prompt now mention the new rule.
+
 ## 2026-12-09
 
 - New demo-mode security rule: the Security reviewer now flags shell

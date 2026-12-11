@@ -210,6 +210,58 @@ def test_os_system_in_sample_diff(findings):
     assert matches[0]["file"] == "app/users.py"
 
 
+def test_request_without_timeout_is_flagged():
+    diff = (
+        "diff --git a/app/profiles.py b/app/profiles.py\n"
+        "--- a/app/profiles.py\n"
+        "+++ b/app/profiles.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Profile helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def fetch_profile(user_id):\n"
+        '+    """Fetch the user profile."""\n'
+        '+    return requests.get(f"https://example.com/users/{user_id}")\n'
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "without a timeout" in f["title"].lower()]
+    assert matches, "requests.get() without a timeout was not reported"
+    assert matches[0]["severity"] == "medium"
+    assert matches[0]["agent"] == "bug_hunter"
+
+
+def test_request_without_timeout_in_sample_diff(findings):
+    matches = [f for f in findings
+               if "without a timeout" in f["title"].lower()]
+    assert matches, "sample diff avatar fetch has no timeout but was " \
+        "not reported"
+    assert matches[0]["severity"] == "medium"
+    assert matches[0]["file"] == "app/users.py"
+
+
+def test_request_with_timeout_is_not_flagged():
+    diff = (
+        "diff --git a/app/profiles.py b/app/profiles.py\n"
+        "--- a/app/profiles.py\n"
+        "+++ b/app/profiles.py\n"
+        "@@ -0,0 +1,9 @@\n"
+        '+"""Profile helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def fetch_profile(user_id):\n"
+        '+    """Fetch the user profile."""\n'
+        "+    return requests.get(\n"
+        '+        f"https://example.com/users/{user_id}",\n'
+        "+        timeout=10,\n"
+        "+    )\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("without a timeout" in t for t in titles), \
+        "requests.get() with timeout=10 was wrongly flagged"
+
+
 def test_subprocess_run_list_is_not_flagged():
     diff = (
         "diff --git a/app/avatars.py b/app/avatars.py\n"
