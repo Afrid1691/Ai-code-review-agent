@@ -7,7 +7,8 @@ a small set of pattern rules (string-formatted SQL, committed secrets,
 dynamic code execution with ``eval``/``exec``, disabled TLS verification
 with ``verify=False``, weak password hashing with ``hashlib.md5``/
 ``hashlib.sha1``, debug mode left on with ``debug=True``, shell command
-execution with ``os.system()``, files opened without a context manager,
+execution with ``os.system()``, predictable ``random`` values used for
+tokens and passwords, files opened without a context manager,
 HTTP requests made without a timeout, bare ``except:`` blocks, unchecked
 ``None`` returns, and a few style smells).
 
@@ -203,6 +204,27 @@ def _scan_security(lines: list[tuple[str, int, str]]) -> list[dict[str, Any]]:
                 "an arbitrary command with the process's privileges.",
                 "Use subprocess.run() with a list of arguments instead, "
                 "so no shell interprets the values.",
+            ))
+        weak_random = re.search(
+            r"\brandom\.(random|randint|randrange|choice|choices|"
+            r"getrandbits)\s*\(", text)
+        if weak_random and re.search(
+                r"(?i)(token|password|passwd|secret|otp|session|"
+                r"api[_-]?key)", text):
+            findings.append(_finding(
+                "security",
+                "Predictable randomness for a security value: "
+                f"random.{weak_random.group(1)}()",
+                "high", file, lineno,
+                "The random module is a Mersenne Twister seeded for "
+                "simulation, not security: its outputs can be predicted "
+                "from earlier values, so a token, password, or one-time "
+                "code built with it can be guessed by an attacker who "
+                "collects a few samples.",
+                "Use the secrets module instead, for example "
+                "secrets.token_urlsafe(32) for tokens or "
+                "secrets.randbelow(1000000) for numeric codes; it draws "
+                "from the operating system's cryptographic randomness.",
             ))
     return findings
 

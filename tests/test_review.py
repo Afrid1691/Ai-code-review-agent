@@ -210,6 +210,62 @@ def test_os_system_in_sample_diff(findings):
     assert matches[0]["file"] == "app/users.py"
 
 
+def test_random_token_is_flagged():
+    diff = (
+        "diff --git a/app/auth.py b/app/auth.py\n"
+        "--- a/app/auth.py\n"
+        "+++ b/app/auth.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Auth helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def make_reset_token(user_id):\n"
+        '+    """Create a password reset token for the user."""\n'
+        "+    reset_token = random.randint(100000, 999999)\n"
+        "+    return reset_token\n"
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "predictable randomness" in f["title"].lower()]
+    assert matches, "random.randint() reset token was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["agent"] == "security"
+
+
+def test_random_token_in_sample_diff(findings):
+    matches = [f for f in findings
+               if "predictable randomness" in f["title"].lower()]
+    assert matches, "planted random.randint() token was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["file"] == "app/users.py"
+
+
+def test_secrets_token_and_plain_random_are_not_flagged():
+    diff = (
+        "diff --git a/app/auth.py b/app/auth.py\n"
+        "--- a/app/auth.py\n"
+        "+++ b/app/auth.py\n"
+        "@@ -0,0 +1,10 @@\n"
+        '+"""Auth helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def make_reset_token(user_id):\n"
+        '+    """Create a password reset token for the user."""\n'
+        "+    reset_token = secrets.token_urlsafe(32)\n"
+        "+    return reset_token\n"
+        "+\n"
+        "+\n"
+        "+def pick_sample(rows):\n"
+        '+    """Pick a random row for the daily sample."""\n'
+        "+    return random.choice(rows)\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("predictable randomness" in t for t in titles), \
+        "secrets.token_urlsafe() / non-security random.choice() was " \
+        "wrongly flagged"
+
+
 def test_request_without_timeout_is_flagged():
     diff = (
         "diff --git a/app/profiles.py b/app/profiles.py\n"

@@ -2,6 +2,25 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-13
+
+- New demo-mode security rule: the Security reviewer now flags
+  predictable randomness — `random.randint()`, `random.choice()` and
+  friends used for a token, password, secret, OTP, session, or API
+  key — as a high-severity finding, with guidance to use the
+  `secrets` module (`secrets.token_urlsafe()`,
+  `secrets.randbelow()`) instead. Non-security uses of `random`
+  (sampling, shuffling) are not flagged.
+- Planted a `random.randint()` password reset token in
+  `examples/sample_pr.diff` and refreshed
+  `examples/expected_review.md` (now 15 findings: 2 critical, 8 high,
+  2 medium, 3 low).
+- Added tests: a standalone diff with a `random.randint()` reset
+  token is flagged as a high-severity Security finding, the planted
+  sample-diff token is caught too, and `secrets.token_urlsafe()` plus
+  a non-security `random.choice()` are not flagged.
+- README and the Security prompt now mention the new rule.
+
 ## 2026-12-11
 
 - New demo-mode bug rule: the Bug Hunter now flags `requests.*` HTTP

@@ -15,7 +15,8 @@ a lead reviewer merges their notes into one ranked, readable review.
   deserialization, dynamic code execution (`eval`/`exec`), disabled TLS
   verification (`verify=False`), weak password hashing
   (`hashlib.md5`/`sha1`), debug mode left enabled (`debug=True`),
-  shell command execution (`os.system()`), missing auth checks.
+  shell command execution (`os.system()`), predictable `random`
+  values used for tokens and passwords, missing auth checks.
 - **Style & Quality** — readability, naming, duplication, missing
   docstrings and tests.
 - **Lead Reviewer** — deduplicates the findings, ranks them by severity,
@@ -44,7 +45,8 @@ The sample diff is a small Python change with a few real problems
 planted in it — a string-formatted SQL query, a committed API key, an
 `eval()` on caller-supplied input, a request with TLS verification
 disabled, a password hashed with MD5, a development server started
-with debug mode on, a shell command run through `os.system()`, a missing
+with debug mode on, a shell command run through `os.system()`, a reset
+token drawn from the predictable `random` module, a missing
 `None` check, a file opened without a `with` statement, an HTTP request
 with no timeout, and a bare `except:` — so you can see exactly what the
 reviewers catch. The expected output is in
@@ -132,7 +134,7 @@ is included: `docker build -t ai-code-review-agent .` then
 
 > **Verdict: Request changes**
 >
-> This change needs work before it merges: 2 critical, 7 high, 2 medium, 3 low
+> This change needs work before it merges: 2 critical, 8 high, 2 medium, 3 low
 > finding(s) across the three reviewers. The most urgent item is
 > "Hardcoded secret committed to source code" in app/config.py.
 >

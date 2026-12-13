@@ -2,9 +2,9 @@
 
 **Verdict: Request changes**
 
-This change needs work before it merges: 2 critical, 7 high, 2 medium, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
+This change needs work before it merges: 2 critical, 8 high, 2 medium, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
 
-**Findings:** 14 (2 critical, 7 high, 2 medium, 3 low)
+**Findings:** 15 (2 critical, 8 high, 2 medium, 3 low)
 
 ### 1. [CRITICAL] Hardcoded secret committed to source code
 *app/config.py:8 — reported by Security*
@@ -69,35 +69,42 @@ os.system() runs the string through a shell, so any interpolated value becomes a
 
 **Suggested fix:** Use subprocess.run() with a list of arguments instead, so no shell interprets the values.
 
-### 10. [MEDIUM] HTTP request without a timeout: requests.get()
+### 10. [HIGH] Predictable randomness for a security value: random.randint()
+*app/users.py:75 — reported by Security*
+
+The random module is a Mersenne Twister seeded for simulation, not security: its outputs can be predicted from earlier values, so a token, password, or one-time code built with it can be guessed by an attacker who collects a few samples.
+
+**Suggested fix:** Use the secrets module instead, for example secrets.token_urlsafe(32) for tokens or secrets.randbelow(1000000) for numeric codes; it draws from the operating system's cryptographic randomness.
+
+### 11. [MEDIUM] HTTP request without a timeout: requests.get()
 *app/users.py:46 — reported by Bug Hunter*
 
 requests waits forever by default, so a hung or slow server blocks this call (and whatever thread or worker is running it) indefinitely instead of failing and letting the caller recover.
 
 **Suggested fix:** Pass an explicit timeout, for example timeout=10, sized to what the endpoint should reasonably take, and handle requests.Timeout where the call is made.
 
-### 11. [MEDIUM] File opened without a context manager
+### 12. [MEDIUM] File opened without a context manager
 *app/users.py:54 — reported by Bug Hunter*
 
 open() outside a with statement leaves the file handle to be closed by the garbage collector, which may run late or never in a long-lived process, and an exception between the open and the close leaks the handle outright.
 
 **Suggested fix:** Open the file with a context manager: with open(path) as f: ... so the handle is closed as soon as the block exits, even when an error is raised.
 
-### 12. [LOW] Public function 'find_users_by_name' has no docstring
+### 13. [LOW] Public function 'find_users_by_name' has no docstring
 *app/users.py:18 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 13. [LOW] Public function 'get_user_email' has no docstring
+### 14. [LOW] Public function 'get_user_email' has no docstring
 *app/users.py:24 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 14. [LOW] Debug print left in production code
+### 15. [LOW] Debug print left in production code
 *app/users.py:33 — reported by Style & Quality*
 
 A print() call writes straight to stdout, bypassing the logging setup and making the output impossible to filter or silence in production.
