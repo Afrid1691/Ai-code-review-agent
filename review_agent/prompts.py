@@ -42,7 +42,9 @@ formatting or concatenation), hardcoded secrets, passwords or API keys,
 unsafe deserialization (pickle, yaml.load without a safe loader),
 shell=True with interpolated input, predictable randomness (the random
 module instead of secrets) used for tokens, passwords, or one-time
-codes, missing authentication or authorization checks, and sensitive
+codes, insecure temporary files (tempfile.mktemp instead of
+NamedTemporaryFile/mkstemp), missing authentication or authorization
+checks, and sensitive
 data written to logs. Treat committed
 credentials and injection flaws as critical.
 

@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..3f2a1b9
 --- /dev/null
 +++ b/app/users.py
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,81 @@
 +"""User account helpers."""
 +
 +import sqlite3
@@ -80,6 +80,11 @@ index 0000000..3f2a1b9
 +    """Create a password reset token for the user."""
 +    reset_token = random.randint(100000, 999999)
 +    return reset_token
++
++
++def export_user_data(user_id):
++    """Export the user's data to a temporary CSV file."""
++    return tempfile.mktemp(suffix=".csv")
  diff --git a/app/config.py b/app/config.py
 new file mode 100644
 index 0000000..8c41d72

@@ -16,7 +16,8 @@ a lead reviewer merges their notes into one ranked, readable review.
   verification (`verify=False`), weak password hashing
   (`hashlib.md5`/`sha1`), debug mode left enabled (`debug=True`),
   shell command execution (`os.system()`), predictable `random`
-  values used for tokens and passwords, missing auth checks.
+  values used for tokens and passwords, insecure temporary files
+  (`tempfile.mktemp()`), missing auth checks.
 - **Style & Quality** — readability, naming, duplication, missing
   docstrings and tests.
 - **Lead Reviewer** — deduplicates the findings, ranks them by severity,
@@ -46,7 +47,8 @@ planted in it — a string-formatted SQL query, a committed API key, an
 `eval()` on caller-supplied input, a request with TLS verification
 disabled, a password hashed with MD5, a development server started
 with debug mode on, a shell command run through `os.system()`, a reset
-token drawn from the predictable `random` module, a missing
+token drawn from the predictable `random` module, a temporary file
+named with `tempfile.mktemp()`, a missing
 `None` check, a file opened without a `with` statement, an HTTP request
 with no timeout, and a bare `except:` — so you can see exactly what the
 reviewers catch. The expected output is in

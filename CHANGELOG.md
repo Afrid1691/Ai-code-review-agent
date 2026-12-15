@@ -2,6 +2,23 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-15
+
+- New demo-mode security rule: the Security reviewer now flags
+  `tempfile.mktemp()` as a high-severity finding. It only invents a
+  predictable path without creating the file, so another process can
+  pre-create that path (or a symlink at it) before it is opened.
+  Guidance points to `tempfile.NamedTemporaryFile()` or
+  `tempfile.mkstemp()`, which create the file atomically.
+- Planted a `tempfile.mktemp()` export path in
+  `examples/sample_pr.diff` and refreshed
+  `examples/expected_review.md` (now 16 findings: 2 critical, 9 high,
+  2 medium, 3 low).
+- Added tests: a standalone diff with `tempfile.mktemp()` is flagged
+  as a high-severity Security finding, the planted sample-diff call
+  is caught too, and `tempfile.NamedTemporaryFile()` is not flagged.
+- README and the Security prompt now mention the new rule.
+
 ## 2026-12-13
 
 - New demo-mode security rule: the Security reviewer now flags

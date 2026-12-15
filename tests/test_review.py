@@ -266,6 +266,54 @@ def test_secrets_token_and_plain_random_are_not_flagged():
         "wrongly flagged"
 
 
+def test_mktemp_is_flagged():
+    diff = (
+        "diff --git a/app/exports.py b/app/exports.py\n"
+        "--- a/app/exports.py\n"
+        "+++ b/app/exports.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Export helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def export_path():\n"
+        '+    """Return a path for the export file."""\n'
+        '+    return tempfile.mktemp(suffix=".csv")\n'
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "mktemp" in f["title"].lower()]
+    assert matches, "tempfile.mktemp() call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["agent"] == "security"
+
+
+def test_mktemp_in_sample_diff(findings):
+    matches = [f for f in findings if "mktemp" in f["title"].lower()]
+    assert matches, "planted tempfile.mktemp() call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["file"] == "app/users.py"
+
+
+def test_named_temporary_file_is_not_flagged():
+    diff = (
+        "diff --git a/app/exports.py b/app/exports.py\n"
+        "--- a/app/exports.py\n"
+        "+++ b/app/exports.py\n"
+        "@@ -0,0 +1,7 @@\n"
+        '+"""Export helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def export_path():\n"
+        '+    """Return a path for the export file."""\n'
+        "+    with tempfile.NamedTemporaryFile(delete=False) as handle:\n"
+        "+        return handle.name\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("mktemp" in title for title in titles), \
+        "tempfile.NamedTemporaryFile() was wrongly flagged"
+
+
 def test_request_without_timeout_is_flagged():
     diff = (
         "diff --git a/app/profiles.py b/app/profiles.py\n"

@@ -8,7 +8,8 @@ dynamic code execution with ``eval``/``exec``, disabled TLS verification
 with ``verify=False``, weak password hashing with ``hashlib.md5``/
 ``hashlib.sha1``, debug mode left on with ``debug=True``, shell command
 execution with ``os.system()``, predictable ``random`` values used for
-tokens and passwords, files opened without a context manager,
+tokens and passwords, insecure temporary files from
+``tempfile.mktemp()``, files opened without a context manager,
 HTTP requests made without a timeout, bare ``except:`` blocks, unchecked
 ``None`` returns, and a few style smells).
 
@@ -225,6 +226,21 @@ def _scan_security(lines: list[tuple[str, int, str]]) -> list[dict[str, Any]]:
                 "secrets.token_urlsafe(32) for tokens or "
                 "secrets.randbelow(1000000) for numeric codes; it draws "
                 "from the operating system's cryptographic randomness.",
+            ))
+        if re.search(r"\btempfile\.mktemp\s*\(", text):
+            findings.append(_finding(
+                "security",
+                "Insecure temporary file with tempfile.mktemp()",
+                "high", file, lineno,
+                "tempfile.mktemp() only invents a name and does not "
+                "create the file, so between choosing the path and "
+                "opening it an attacker can predict the name and "
+                "pre-create it (or a symlink at it) and redirect the "
+                "write to a file they control.",
+                "Use tempfile.NamedTemporaryFile() or "
+                "tempfile.mkstemp() instead: both create the file "
+                "atomically with safe permissions, so there is no "
+                "window for another process to claim the path first.",
             ))
     return findings
 
