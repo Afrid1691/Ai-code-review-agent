@@ -9,7 +9,8 @@ with ``verify=False``, weak password hashing with ``hashlib.md5``/
 ``hashlib.sha1``, debug mode left on with ``debug=True``, shell command
 execution with ``os.system()``, predictable ``random`` values used for
 tokens and passwords, insecure temporary files from
-``tempfile.mktemp()``, files opened without a context manager,
+``tempfile.mktemp()``, archive extraction with ``extractall()`` and
+no path filter, files opened without a context manager,
 HTTP requests made without a timeout, bare ``except:`` blocks, unchecked
 ``None`` returns, and a few style smells).
 
@@ -241,6 +242,22 @@ def _scan_security(lines: list[tuple[str, int, str]]) -> list[dict[str, Any]]:
                 "tempfile.mkstemp() instead: both create the file "
                 "atomically with safe permissions, so there is no "
                 "window for another process to claim the path first.",
+            ))
+        if (re.search(r"\.extractall\s*\(", text)
+                and not re.search(r"\bfilter\s*=", text)):
+            findings.append(_finding(
+                "security",
+                "Archive extraction with extractall() and no path filter",
+                "high", file, lineno,
+                "extractall() trusts the member names inside the archive. "
+                "A crafted tar can contain ../ or absolute paths (or "
+                "symlinks pointing outside the destination), so extracting "
+                "an uploaded archive this way can overwrite files anywhere "
+                "the process can write.",
+                "Pass filter='data' to tarfile's extractall() (Python "
+                "3.12+) so dangerous members are rejected, or validate "
+                "that every member's resolved path stays inside the "
+                "destination directory before extracting it.",
             ))
     return findings
 

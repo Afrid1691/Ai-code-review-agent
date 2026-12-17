@@ -2,6 +2,26 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-17
+
+- New demo-mode security rule: the Security reviewer now flags
+  archive extraction with `extractall()` and no `filter=` as a
+  high-severity finding. A crafted tar can carry `../` or absolute
+  member paths (or symlinks pointing outside the destination), so
+  extracting an uploaded archive that way can overwrite files
+  anywhere the process can write. Guidance points to
+  `filter='data'` (Python 3.12+) or validating that every member's
+  resolved path stays inside the destination.
+- Planted an `archive.extractall(...)` import helper in
+  `examples/sample_pr.diff` and refreshed
+  `examples/expected_review.md` (now 17 findings: 2 critical,
+  10 high, 2 medium, 3 low).
+- Added tests: a standalone diff with `extractall()` and no filter
+  is flagged as a high-severity Security finding, the planted
+  sample-diff call is caught too, and `extractall(dest,
+  filter='data')` is not flagged.
+- README and the Security prompt now mention the new rule.
+
 ## 2026-12-15
 
 - New demo-mode security rule: the Security reviewer now flags

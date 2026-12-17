@@ -43,7 +43,9 @@ unsafe deserialization (pickle, yaml.load without a safe loader),
 shell=True with interpolated input, predictable randomness (the random
 module instead of secrets) used for tokens, passwords, or one-time
 codes, insecure temporary files (tempfile.mktemp instead of
-NamedTemporaryFile/mkstemp), missing authentication or authorization
+NamedTemporaryFile/mkstemp), archive extraction with extractall()
+and no path filter (path traversal from crafted tar members),
+missing authentication or authorization
 checks, and sensitive
 data written to logs. Treat committed
 credentials and injection flaws as critical.

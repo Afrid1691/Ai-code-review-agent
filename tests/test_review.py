@@ -491,6 +491,53 @@ def test_open_without_context_manager_in_sample_diff(findings):
     assert matches[0]["file"] == "app/users.py"
 
 
+def test_extractall_without_filter_is_flagged():
+    diff = (
+        "diff --git a/app/imports.py b/app/imports.py\n"
+        "--- a/app/imports.py\n"
+        "+++ b/app/imports.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"\"\"\"Import helpers.\"\"\"\n'
+        "+\n"
+        "+\n"
+        "+def import_archive(archive_path, dest):\n"
+        '+    \"\"\"Extract an uploaded archive into dest.\"\"\"\n'
+        "+    tarfile.open(archive_path).extractall(dest)\n"
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "extractall" in f["title"].lower()]
+    assert matches, "extractall() without a filter was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["agent"] == "security"
+
+
+def test_extractall_without_filter_in_sample_diff(findings):
+    matches = [f for f in findings if "extractall" in f["title"].lower()]
+    assert matches, "planted extractall() call was not reported"
+    assert matches[0]["severity"] == "high"
+    assert matches[0]["file"] == "app/users.py"
+
+
+def test_extractall_with_data_filter_is_not_flagged():
+    diff = (
+        "diff --git a/app/imports.py b/app/imports.py\n"
+        "--- a/app/imports.py\n"
+        "+++ b/app/imports.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"\"\"\"Import helpers.\"\"\"\n'
+        "+\n"
+        "+\n"
+        "+def import_archive(archive_path, dest):\n"
+        '+    \"\"\"Extract an uploaded archive into dest.\"\"\"\n'
+        "+    tarfile.open(archive_path).extractall(dest, filter='data')\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("extractall" in t for t in titles), \
+        "extractall() with filter='data' was wrongly flagged"
+
+
 def test_none_dereference_and_bare_except_are_found(findings):
     titles = " ".join(f["title"].lower() for f in findings)
     assert "none" in titles

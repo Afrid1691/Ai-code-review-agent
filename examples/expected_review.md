@@ -2,9 +2,9 @@
 
 **Verdict: Request changes**
 
-This change needs work before it merges: 2 critical, 9 high, 2 medium, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
+This change needs work before it merges: 2 critical, 10 high, 2 medium, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
 
-**Findings:** 16 (2 critical, 9 high, 2 medium, 3 low)
+**Findings:** 17 (2 critical, 10 high, 2 medium, 3 low)
 
 ### 1. [CRITICAL] Hardcoded secret committed to source code
 *app/config.py:8 — reported by Security*
@@ -83,35 +83,42 @@ tempfile.mktemp() only invents a name and does not create the file, so between c
 
 **Suggested fix:** Use tempfile.NamedTemporaryFile() or tempfile.mkstemp() instead: both create the file atomically with safe permissions, so there is no window for another process to claim the path first.
 
-### 12. [MEDIUM] HTTP request without a timeout: requests.get()
+### 12. [HIGH] Archive extraction with extractall() and no path filter
+*app/users.py:87 — reported by Security*
+
+extractall() trusts the member names inside the archive. A crafted tar can contain ../ or absolute paths (or symlinks pointing outside the destination), so extracting an uploaded archive this way can overwrite files anywhere the process can write.
+
+**Suggested fix:** Pass filter='data' to tarfile's extractall() (Python 3.12+) so dangerous members are rejected, or validate that every member's resolved path stays inside the destination directory before extracting it.
+
+### 13. [MEDIUM] HTTP request without a timeout: requests.get()
 *app/users.py:46 — reported by Bug Hunter*
 
 requests waits forever by default, so a hung or slow server blocks this call (and whatever thread or worker is running it) indefinitely instead of failing and letting the caller recover.
 
 **Suggested fix:** Pass an explicit timeout, for example timeout=10, sized to what the endpoint should reasonably take, and handle requests.Timeout where the call is made.
 
-### 13. [MEDIUM] File opened without a context manager
+### 14. [MEDIUM] File opened without a context manager
 *app/users.py:54 — reported by Bug Hunter*
 
 open() outside a with statement leaves the file handle to be closed by the garbage collector, which may run late or never in a long-lived process, and an exception between the open and the close leaks the handle outright.
 
 **Suggested fix:** Open the file with a context manager: with open(path) as f: ... so the handle is closed as soon as the block exits, even when an error is raised.
 
-### 14. [LOW] Public function 'find_users_by_name' has no docstring
+### 15. [LOW] Public function 'find_users_by_name' has no docstring
 *app/users.py:18 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 15. [LOW] Public function 'get_user_email' has no docstring
+### 16. [LOW] Public function 'get_user_email' has no docstring
 *app/users.py:24 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 16. [LOW] Debug print left in production code
+### 17. [LOW] Debug print left in production code
 *app/users.py:33 — reported by Style & Quality*
 
 A print() call writes straight to stdout, bypassing the logging setup and making the output impossible to filter or silence in production.
