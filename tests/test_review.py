@@ -538,6 +538,53 @@ def test_extractall_with_data_filter_is_not_flagged():
         "extractall() with filter='data' was wrongly flagged"
 
 
+def test_naive_utcnow_is_flagged():
+    diff = (
+        "diff --git a/app/clock.py b/app/clock.py\n"
+        "--- a/app/clock.py\n"
+        "+++ b/app/clock.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Clock helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def created_at():\n"
+        '+    """Return the creation timestamp."""\n'
+        "+    return datetime.utcnow()\n"
+    )
+    result = run_review(diff, demo=True)
+    matches = [f for f in result["review"]["findings"]
+               if "utcnow" in f["title"].lower()]
+    assert matches, "datetime.utcnow() was not reported"
+    assert matches[0]["severity"] == "medium"
+    assert matches[0]["agent"] == "bug_hunter"
+
+
+def test_naive_utcnow_in_sample_diff(findings):
+    matches = [f for f in findings if "utcnow" in f["title"].lower()]
+    assert matches, "planted datetime.utcnow() call was not reported"
+    assert matches[0]["severity"] == "medium"
+    assert matches[0]["file"] == "app/users.py"
+
+
+def test_timezone_aware_now_is_not_flagged():
+    diff = (
+        "diff --git a/app/clock.py b/app/clock.py\n"
+        "--- a/app/clock.py\n"
+        "+++ b/app/clock.py\n"
+        "@@ -0,0 +1,6 @@\n"
+        '+"""Clock helpers."""\n'
+        "+\n"
+        "+\n"
+        "+def created_at():\n"
+        '+    """Return the creation timestamp."""\n'
+        "+    return datetime.now(timezone.utc)\n"
+    )
+    result = run_review(diff, demo=True)
+    titles = [f["title"].lower() for f in result["review"]["findings"]]
+    assert not any("utcnow" in t or "naive" in t for t in titles), \
+        "timezone-aware datetime.now(timezone.utc) was wrongly flagged"
+
+
 def test_none_dereference_and_bare_except_are_found(findings):
     titles = " ".join(f["title"].lower() for f in findings)
     assert "none" in titles

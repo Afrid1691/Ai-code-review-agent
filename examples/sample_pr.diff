@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..3f2a1b9
 --- /dev/null
 +++ b/app/users.py
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,92 @@
 +"""User account helpers."""
 +
 +import sqlite3
@@ -91,6 +91,11 @@ index 0000000..3f2a1b9
 +    """Import a user-uploaded archive of saved notes."""
 +    with tarfile.open(archive_path) as archive:
 +        archive.extractall("/var/data/users")
++
++
++def stamp_user_created():
++    """Return the creation timestamp for a new user."""
++    return datetime.utcnow()
  diff --git a/app/config.py b/app/config.py
 new file mode 100644
 index 0000000..8c41d72

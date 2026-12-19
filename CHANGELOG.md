@@ -2,6 +2,28 @@
 
 All notable changes to the AI Code Review Agent, newest first.
 
+## 2026-12-19
+
+- New demo-mode bug rule: the Bug Hunter now flags naive UTC
+  timestamps from `datetime.utcnow()` and
+  `datetime.utcfromtimestamp()` as a medium-severity finding. Both
+  return a datetime with no timezone attached (and are deprecated
+  since Python 3.12), so comparing them with timezone-aware values
+  raises `TypeError` and code that assumes local time silently
+  shifts the timestamp. Guidance points to
+  `datetime.now(timezone.utc)` and
+  `datetime.fromtimestamp(ts, tz=timezone.utc)`.
+- Planted a `datetime.utcnow()` creation stamp in
+  `examples/sample_pr.diff` and refreshed
+  `examples/expected_review.md` (now 18 findings: 2 critical,
+  10 high, 3 medium, 3 low).
+- Added tests: a standalone diff with `datetime.utcnow()` is
+  flagged as a medium-severity Bug Hunter finding, the planted
+  sample-diff call is caught too, and timezone-aware
+  `datetime.now(timezone.utc)` is not flagged.
+- README and the Bug Hunter prompt now mention the new rule, and
+  the README example counts were corrected to match the sample.
+
 ## 2026-12-17
 
 - New demo-mode security rule: the Security reviewer now flags

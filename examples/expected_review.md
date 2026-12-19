@@ -2,9 +2,9 @@
 
 **Verdict: Request changes**
 
-This change needs work before it merges: 2 critical, 10 high, 2 medium, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
+This change needs work before it merges: 2 critical, 10 high, 3 medium, 3 low finding(s) across the three reviewers. The most urgent item is "Hardcoded secret committed to source code" in app/config.py. Fix the critical and high severity items, address or reply to the rest, and the change should be in good shape for another pass.
 
-**Findings:** 17 (2 critical, 10 high, 2 medium, 3 low)
+**Findings:** 18 (2 critical, 10 high, 3 medium, 3 low)
 
 ### 1. [CRITICAL] Hardcoded secret committed to source code
 *app/config.py:8 — reported by Security*
@@ -104,21 +104,28 @@ open() outside a with statement leaves the file handle to be closed by the garba
 
 **Suggested fix:** Open the file with a context manager: with open(path) as f: ... so the handle is closed as soon as the block exits, even when an error is raised.
 
-### 15. [LOW] Public function 'find_users_by_name' has no docstring
+### 15. [MEDIUM] Naive UTC timestamp with datetime.utcnow()
+*app/users.py:92 — reported by Bug Hunter*
+
+datetime.utcnow() returns a naive datetime with no timezone attached, even though the value is in UTC. Comparing or subtracting it against timezone-aware datetimes raises TypeError, and any code that later assumes local time silently shifts the timestamp. Both methods are also deprecated since Python 3.12.
+
+**Suggested fix:** Use timezone-aware values instead: datetime.now(timezone.utc) for the current time, or datetime.fromtimestamp(ts, tz=timezone.utc) for a Unix timestamp.
+
+### 16. [LOW] Public function 'find_users_by_name' has no docstring
 *app/users.py:18 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 16. [LOW] Public function 'get_user_email' has no docstring
+### 17. [LOW] Public function 'get_user_email' has no docstring
 *app/users.py:24 — reported by Style & Quality*
 
 Public functions without a docstring force readers to reverse-engineer the contract from the body, which slows down every future change.
 
 **Suggested fix:** Add a one-line docstring that says what the function returns and when it returns None or raises.
 
-### 17. [LOW] Debug print left in production code
+### 18. [LOW] Debug print left in production code
 *app/users.py:33 — reported by Style & Quality*
 
 A print() call writes straight to stdout, bypassing the logging setup and making the output impossible to filter or silence in production.

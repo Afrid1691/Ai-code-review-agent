@@ -11,7 +11,8 @@ execution with ``os.system()``, predictable ``random`` values used for
 tokens and passwords, insecure temporary files from
 ``tempfile.mktemp()``, archive extraction with ``extractall()`` and
 no path filter, files opened without a context manager,
-HTTP requests made without a timeout, bare ``except:`` blocks, unchecked
+HTTP requests made without a timeout, naive UTC timestamps from
+``datetime.utcnow()``, bare ``except:`` blocks, unchecked
 ``None`` returns, and a few style smells).
 
 The responses are plain JSON in exactly the shape the agents ask for, so
@@ -334,6 +335,26 @@ def _scan_bugs(diff: str, lines: list[tuple[str, int, str]]) -> list[dict[str, A
                     "reasonably take, and handle "
                     "requests.Timeout where the call is made.",
                 ))
+        naive_utc = re.search(
+            r"\bdatetime\.(utcnow|utcfromtimestamp)\s*\(", text)
+        if naive_utc:
+            findings.append(_finding(
+                "bug_hunter",
+                "Naive UTC timestamp with "
+                f"datetime.{naive_utc.group(1)}()",
+                "medium", file, lineno,
+                f"datetime.{naive_utc.group(1)}() returns a naive "
+                "datetime with no timezone attached, even though the "
+                "value is in UTC. Comparing or subtracting it against "
+                "timezone-aware datetimes raises TypeError, and any "
+                "code that later assumes local time silently shifts "
+                "the timestamp. Both methods are also deprecated "
+                "since Python 3.12.",
+                "Use timezone-aware values instead: "
+                "datetime.now(timezone.utc) for the current time, or "
+                "datetime.fromtimestamp(ts, tz=timezone.utc) for a "
+                "Unix timestamp.",
+            ))
         if "range(len(" in text and "+ 1" in text:
             findings.append(_finding(
                 "bug_hunter",
